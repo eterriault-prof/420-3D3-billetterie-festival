@@ -1,9 +1,10 @@
 # ============================================================
-# app.py — Story 1
-# Programme du festival avec classes Python
+# app.py — Story 2
+# Stratégie d'affichage : par jour, par scène, par catégorie
 # ============================================================
 from flask import Flask, render_template, request
 from festival import Festival, Journee, Spectacle
+from strategies import ContexteAffichage
 
 app = Flask(__name__)
 
@@ -41,9 +42,9 @@ mon_festival.ajouter(dimanche)
 
 @app.route("/")
 def accueil():
-    tri = request.args.get("tri", "jour")
-    # Story 1 : affichage par jour uniquement (la Stratégie arrive à la story 2)
-    programme = {j.nom: j.spectacles for j in mon_festival.journees}
+    tri       = request.args.get("tri", "jour")
+    contexte  = ContexteAffichage(tri)
+    programme = contexte.organiser(mon_festival)
     return render_template("accueil.html",
                            festival=mon_festival,
                            programme=programme,
