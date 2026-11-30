@@ -1,7 +1,3 @@
-# ============================================================
-# app.py — Story 2
-# Stratégie d'affichage : par jour, par scène, par catégorie
-# ============================================================
 from flask import Flask, render_template, request
 from festival import Festival, Journee, Spectacle
 from strategies import ContexteAffichage
