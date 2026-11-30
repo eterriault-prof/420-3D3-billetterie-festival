@@ -82,6 +82,7 @@ def reserver_post():
                                erreur="Ce spectacle est complet ou introuvable.")
 
     billet = BilletSpectacle(spectacle_choisi)   
+    billet.reserver()  # Décrémente le nombre de places disponibles
     Registre().ajouter(nom_client, billet)               # votre registre
 
     return redirect(url_for("confirmation",
