@@ -8,6 +8,7 @@ from strategies import ContexteAffichage
 from billets import BilletSpectacle
 from registre import Registre
 from fabrique import get_billet
+import random
 
 app = Flask(__name__)
 
@@ -60,13 +61,12 @@ def reserver():
                            spectacles=disponibles,
                            journees=mon_festival.journees)
 
-
 @app.route("/reserver", methods=["POST"])
 def reserver_post():
     nom_client  = request.form["nom_client"]
-    type_billet = request.form["type_billet"]   # "spectacle", "journee" ou "festival"
+    type_billet = request.form["type_billet"]
 
-    # Déterminer la cible selon le type
+    # Trouver la cible selon le type
     if type_billet == "spectacle":
         cible_nom = request.form["spectacle"]
         cible = next((s for j in mon_festival.journees for s in j.spectacles if s.nom == cible_nom), None)
@@ -74,7 +74,8 @@ def reserver_post():
         cible_nom = request.form["journee"]
         cible = next((j for j in mon_festival.journees if j.nom == cible_nom), None)
     else:
-        cible = mon_festival
+        cible     = mon_festival
+        cible_nom = "Festival complet"
 
     if cible is None:
         return render_template("reservation.html",
@@ -82,17 +83,31 @@ def reserver_post():
                                journees=mon_festival.journees,
                                erreur="Sélection introuvable.")
 
-    # Créer le billet via votre Fabrique et enregistrer
-    billet = get_billet(type_billet, cible)      # votre fabrique
-    billet.reserver()  # Décrémente le nombre de places disponibles
-    Registre().ajouter(nom_client, billet)       # votre registre
+    # Simulation d'échec de paiement (10 % du temps)
+    # IMPORTANT : cette vérification se fait AVANT Registre().ajouter()
+    # pour qu'aucune place ne soit décrémentée en cas d'échec.
+    if random.random() < 0.1:
+        return redirect(url_for("erreur_paiement"))
 
-    cible_label = cible_nom if type_billet != "festival" else "Festival complet"
-    return redirect(url_for("confirmation",
+    # Fabrique + enregistrement atomique
+    billet      = get_billet(type_billet, cible)
+    billet.reserver()  # Décrémente les places et met à jour le statut si nécessaire
+    Registre().ajouter(nom_client, billet)
+
+    return redirect(url_for("traitement",
                             nom=nom_client,
                             type_billet=billet.type_billet(),
-                            cible=cible_label,
+                            cible=cible_nom,
                             prix=billet.prix()))
+
+
+@app.route("/traitement")
+def traitement():
+    return render_template("traitement.html",
+                           nom=request.args.get("nom"),
+                           type_billet=request.args.get("type_billet"),
+                           cible=request.args.get("cible"),
+                           prix=request.args.get("prix"))
 
 
 @app.route("/confirmation")
@@ -102,6 +117,12 @@ def confirmation():
                            type_billet=request.args.get("type_billet"),
                            cible=request.args.get("cible"),
                            prix=request.args.get("prix"))
+
+
+@app.route("/erreur-paiement")
+def erreur_paiement():
+    return render_template("erreur_paiement.html")
+
 
 if __name__ == "__main__":
     app.run(debug=True)
