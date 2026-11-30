@@ -7,6 +7,7 @@ from festival import Festival, Journee, Spectacle
 from strategies import ContexteAffichage
 from billets import BilletSpectacle
 from registre import Registre
+from fabrique import get_billet
 
 app = Flask(__name__)
 
@@ -54,40 +55,43 @@ def accueil():
 
 @app.route("/reserver", methods=["GET"])
 def reserver():
-    # Récupérer tous les spectacles disponibles (toutes journées confondues)
-    disponibles = [
-        s for j in mon_festival.journees
-        for s in j.spectacles
-        if s.statut != "complet"
-    ]
-    return render_template("reservation.html", spectacles=disponibles)
+    disponibles = [s for j in mon_festival.journees for s in j.spectacles if s.statut != "complet"]
+    return render_template("reservation.html",
+                           spectacles=disponibles,
+                           journees=mon_festival.journees)
 
 
 @app.route("/reserver", methods=["POST"])
 def reserver_post():
-    nom_client    = request.form["nom_client"]
-    nom_spectacle = request.form["spectacle"]
+    nom_client  = request.form["nom_client"]
+    type_billet = request.form["type_billet"]   # "spectacle", "journee" ou "festival"
 
-    spectacle_choisi = None
-    for journee in mon_festival.journees:
-        for s in journee.spectacles:
-            if s.nom == nom_spectacle:
-                spectacle_choisi = s
-                break
+    # Déterminer la cible selon le type
+    if type_billet == "spectacle":
+        cible_nom = request.form["spectacle"]
+        cible = next((s for j in mon_festival.journees for s in j.spectacles if s.nom == cible_nom), None)
+    elif type_billet == "journee":
+        cible_nom = request.form["journee"]
+        cible = next((j for j in mon_festival.journees if j.nom == cible_nom), None)
+    else:
+        cible = mon_festival
 
-    if spectacle_choisi is None or spectacle_choisi.statut == "complet":
-        disponibles = [s for j in mon_festival.journees for s in j.spectacles if s.statut != "complet"]
+    if cible is None:
         return render_template("reservation.html",
-                               spectacles=disponibles,
-                               erreur="Ce spectacle est complet ou introuvable.")
+                               spectacles=[s for j in mon_festival.journees for s in j.spectacles if s.statut != "complet"],
+                               journees=mon_festival.journees,
+                               erreur="Sélection introuvable.")
 
-    billet = BilletSpectacle(spectacle_choisi)   
-    Registre().ajouter(nom_client, billet)               # votre registre
+    # Créer le billet via votre Fabrique et enregistrer
+    billet = get_billet(type_billet, cible)      # votre fabrique
+    billet.reserver()  # Décrémente le nombre de places disponibles
+    Registre().ajouter(nom_client, billet)       # votre registre
 
+    cible_label = cible_nom if type_billet != "festival" else "Festival complet"
     return redirect(url_for("confirmation",
                             nom=nom_client,
                             type_billet=billet.type_billet(),
-                            cible=spectacle_choisi.nom,
+                            cible=cible_label,
                             prix=billet.prix()))
 
 
