@@ -9,6 +9,7 @@ from billets import BilletSpectacle
 from registre import Registre
 from fabrique import get_billet
 import random
+from observateurs import LoggerReservation, StatistiquesVentes, ConfirmationCourriel
 
 app = Flask(__name__)
 
@@ -38,6 +39,16 @@ dimanche.ajouter(Spectacle("Acoustic Corner",       "Scène Émergence", "14h00"
 mon_festival.ajouter(vendredi)
 mon_festival.ajouter(samedi)
 mon_festival.ajouter(dimanche)
+
+# ============================================================
+# Abonnement des observateurs au Registre
+# ============================================================
+
+registre = Registre()
+registre.abonner(LoggerReservation())
+registre.abonner(StatistiquesVentes())
+registre.abonner(ConfirmationCourriel())
+
 
 
 # ============================================================
