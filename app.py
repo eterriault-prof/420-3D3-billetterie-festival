@@ -46,7 +46,7 @@ mon_festival.ajouter(dimanche)
 
 registre = Registre()
 registre.abonner(LoggerReservation())
-registre.abonner(StatistiquesVentes())
+registre.abonner(StatistiquesVentes(mon_festival))
 registre.abonner(ConfirmationCourriel())
 
 

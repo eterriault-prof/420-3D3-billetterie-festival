@@ -46,8 +46,9 @@ class LoggerReservation(Observateur):
 # StatistiquesVentes
 # ============================================================
 
-class StatistiquesVentes(Observateur):
-    def __init__(self):
+class StatistiquesVentes:
+    def __init__(self, festival):
+        self._festival             = festival
         self._par_type: dict[str, int] = {}
         self._revenu_total: float = 0.0
 
@@ -58,13 +59,15 @@ class StatistiquesVentes(Observateur):
         self._par_type[t] += 1
         self._revenu_total += billet.prix()
 
-    # ---- Lecture des stats (utilisée par la route / en story 8) --
+    # ---- Lecture des stats (utilisée par la route /admin) --
 
     def par_type(self) -> dict[str, int]:
         return dict(self._par_type)
 
     def revenu_total(self) -> float:
         return self._revenu_total
+
+
 
 
 # ============================================================
